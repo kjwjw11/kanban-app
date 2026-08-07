@@ -3,31 +3,31 @@
 import { useState } from 'react';
 import { CardDialog } from '../card/CardDialog';
 import { DeleteCardDialog } from '../card/DeleteCardDialog';
-import { selectActiveBoard } from '../../lib/domain/selectors';
 import type { Card, CardInput, Status } from '../../lib/domain/types';
 import { StorageAlert } from '../system/StorageAlert';
-import { BoardToolbar } from './BoardToolbar';
+import { LogoutButton } from '../auth/LogoutButton';
 import { KanbanBoard } from './KanbanBoard';
 import { useKanban } from './KanbanContext';
 
+interface BoardPageProps {
+  email: string;
+}
+
 type CardDialogState = { mode: 'create'; status: Status } | { mode: 'edit'; card: Card } | null;
 
-export function BoardPage() {
-  const { state, hydrated, dispatch, alert, dismissAlert, tabChanged, dismissTabChanged } =
-    useKanban();
+export function BoardPage({ email }: BoardPageProps) {
+  const { state, hydrated, dispatch, alert, dismissAlert } = useKanban();
   const [cardDialog, setCardDialog] = useState<CardDialogState>(null);
   const [deleteTarget, setDeleteTarget] = useState<Card | null>(null);
 
-  if (!hydrated) {
+  if (!hydrated || !state) {
     return <BoardSkeleton />;
   }
 
-  const board = selectActiveBoard(state);
-
   function handleSubmit(input: CardInput) {
-    if (!board || !cardDialog) return;
+    if (!cardDialog) return;
     if (cardDialog.mode === 'create') {
-      dispatch({ type: 'CARD_CREATE', boardId: board.id, status: cardDialog.status, input });
+      dispatch({ type: 'CARD_CREATE', status: cardDialog.status, input });
     } else {
       dispatch({ type: 'CARD_UPDATE', cardId: cardDialog.card.id, input });
     }
@@ -36,34 +36,20 @@ export function BoardPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-ink text-2xl font-bold">{board?.name ?? '칸반 보드'}</h1>
-        <BoardToolbar
-          boards={state.boards}
-          activeBoardId={state.activeBoardId}
-          dispatch={dispatch}
-        />
-        <p className="text-ink-subtle text-sm">데이터는 이 브라우저에만 저장됩니다.</p>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-ink text-2xl font-bold">{state.board.name}</h1>
+        <LogoutButton email={email} />
       </header>
 
-      <StorageAlert
-        alert={alert}
-        tabChanged={tabChanged}
-        onDismissAlert={dismissAlert}
-        onDismissTabChanged={dismissTabChanged}
-        onReset={() => dispatch({ type: 'RESET' })}
-      />
+      <StorageAlert alert={alert} onDismiss={dismissAlert} />
 
-      {board && (
-        <KanbanBoard
-          state={state}
-          boardId={board.id}
-          dispatch={dispatch}
-          onAddCard={(status) => setCardDialog({ mode: 'create', status })}
-          onEditCard={(card) => setCardDialog({ mode: 'edit', card })}
-          onDeleteCard={setDeleteTarget}
-        />
-      )}
+      <KanbanBoard
+        state={state}
+        dispatch={dispatch}
+        onAddCard={(status) => setCardDialog({ mode: 'create', status })}
+        onEditCard={(card) => setCardDialog({ mode: 'edit', card })}
+        onDeleteCard={setDeleteTarget}
+      />
 
       <CardDialog
         open={cardDialog !== null}

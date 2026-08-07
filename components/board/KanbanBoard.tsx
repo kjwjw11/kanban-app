@@ -34,7 +34,6 @@ import { Column } from './Column';
 
 interface KanbanBoardProps {
   state: KanbanState;
-  boardId: string;
   dispatch: (action: Action) => void;
   onAddCard: (status: Status) => void;
   onEditCard: (card: Card) => void;
@@ -55,14 +54,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export function KanbanBoard({
-  state,
-  boardId,
-  dispatch,
-  onAddCard,
-  onEditCard,
-  onDeleteCard,
-}: KanbanBoardProps) {
+export function KanbanBoard({ state, dispatch, onAddCard, onEditCard, onDeleteCard }: KanbanBoardProps) {
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [liveMessage, setLiveMessage] = useState('');
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -97,10 +89,9 @@ export function KanbanBoard({
       { status?: Status; sortable?: { index: number } } | undefined;
     if (!overData?.status) return;
 
-    const index =
-      overData.sortable?.index ?? selectColumnCards(state, boardId, overData.status).length;
+    const index = overData.sortable?.index ?? selectColumnCards(state, overData.status).length;
 
-    const move = resolveDrop(state, boardId, String(active.id), {
+    const move = resolveDrop(state, String(active.id), {
       status: overData.status,
       index,
     });
@@ -134,7 +125,7 @@ export function KanbanBoard({
           <Column
             key={status}
             status={status}
-            cards={selectColumnCards(state, boardId, status)}
+            cards={selectColumnCards(state, status)}
             onAddCard={onAddCard}
             onEditCard={onEditCard}
             onDeleteCard={onDeleteCard}
