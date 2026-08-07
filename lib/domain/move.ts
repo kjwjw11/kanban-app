@@ -19,23 +19,18 @@ function clamp(value: number, max: number): number {
 }
 
 /** 제자리 드롭이면 null을 반환한다 → 호출부는 dispatch도 save도 하지 않는다 (FR-22) */
-export function resolveDrop(
-  state: KanbanState,
-  boardId: string,
-  cardId: string,
-  target: DropTarget,
-): Move | null {
+export function resolveDrop(state: KanbanState, cardId: string, target: DropTarget): Move | null {
   const card = state.cards.find((item) => item.id === cardId);
-  if (!card || card.boardId !== boardId) return null;
+  if (!card) return null;
 
-  const sourceColumn = selectColumnCards(state, boardId, card.status);
+  const sourceColumn = selectColumnCards(state, card.status);
   const fromIndex = sourceColumn.findIndex((item) => item.id === cardId);
   if (fromIndex === -1) return null;
 
   const sameColumn = card.status === target.status;
   const maxIndex = sameColumn
     ? sourceColumn.length - 1
-    : selectColumnCards(state, boardId, target.status).length;
+    : selectColumnCards(state, target.status).length;
   const toIndex = clamp(target.index, maxIndex);
 
   if (sameColumn && toIndex === fromIndex) return null;
@@ -52,7 +47,6 @@ export function applyMove(state: KanbanState, move: Move): KanbanState {
   const card = state.cards.find((item) => item.id === move.cardId);
   if (!card) return state;
 
-  const boardId = card.boardId;
   const sameColumn = move.from.status === move.to.status;
   const movedCard: Card = {
     ...card,
@@ -60,12 +54,10 @@ export function applyMove(state: KanbanState, move: Move): KanbanState {
     updatedAt: new Date().toISOString(),
   };
 
-  const sourceRemainder = selectColumnCards(state, boardId, move.from.status).filter(
+  const sourceRemainder = selectColumnCards(state, move.from.status).filter(
     (item) => item.id !== card.id,
   );
-  const destinationBase = sameColumn
-    ? sourceRemainder
-    : selectColumnCards(state, boardId, move.to.status);
+  const destinationBase = sameColumn ? sourceRemainder : selectColumnCards(state, move.to.status);
 
   const index = clamp(move.to.index, destinationBase.length);
   const destination = [

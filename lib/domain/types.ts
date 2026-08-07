@@ -7,10 +7,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   done: '완료',
 };
 
-export const SCHEMA_VERSION = 1;
-
 export const LIMITS = {
-  boardName: 50,
   cardTitle: 100,
   cardDescription: 2000,
 } as const;
@@ -34,11 +31,10 @@ export interface Card {
   updatedAt: string;
 }
 
+// FR-10: 사용자당 보드는 정확히 1개다.
 export interface KanbanState {
-  schemaVersion: typeof SCHEMA_VERSION;
-  boards: Board[];
+  board: Board;
   cards: Card[];
-  activeBoardId: string;
 }
 
 export interface CardInput {
