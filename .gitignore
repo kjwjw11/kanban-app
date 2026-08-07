@@ -12,3 +12,6 @@ tsconfig.tsbuildinfo
 Thumbs.db
 .vscode/
 .idea/
+
+# symlinks into .agents/skills/ created by `npx skills add` — real content lives in .agents/
+.claude/skills/
